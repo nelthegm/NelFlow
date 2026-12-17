@@ -9,6 +9,36 @@ import { getSetting } from "./settings.js";
 
 const MAX_RENDER_ATTEMPTS = 18;
 
+/**
+ * A stack counts as "live" while its newest Strike row is this recent. Phase
+ * initiative systems such as NelTempo run combat with `turn: null`, so there
+ * is often no native active combatant to match; recency is the durable signal
+ * that a row update belongs to play happening now rather than to history.
+ */
+export const FOLLOW_WINDOW_MS = 10 * 60 * 1000;
+
+export function newestRowTimestamp(stack) {
+  let newest = null;
+  for (const row of stack?.rows ?? []) {
+    const value = Number(row?.attackCreatedAt);
+    if (Number.isFinite(value) && (newest === null || value > newest)) newest = value;
+  }
+  return newest;
+}
+
+export function isLiveStack(stack, { now = Date.now(), windowMs = FOLLOW_WINDOW_MS } = {}) {
+  if (!stack?.rows?.length) return false;
+  const newest = newestRowTimestamp(stack);
+  if (newest === null || !Number.isFinite(now)) return false;
+  // Clock skew can place a fresh row slightly in the future; that is still live.
+  return now - newest <= windowMs;
+}
+
+function serverNow() {
+  const time = globalThis.game?.time?.serverTime;
+  return Number.isFinite(time) ? time : Date.now();
+}
+
 export function stackRenderRevision(stack) {
   const source = JSON.stringify({ updatedAt: stack?.updatedAt ?? null, rows: stack?.rows ?? [] });
   let hash = 0x811c9dc5;
@@ -64,6 +94,34 @@ export function repositionRenderedStack({ documentRef, chat, messageId, revision
   return nodes.length;
 }
 
+/**
+ * When the chat sidebar is collapsed (or another sidebar tab is open), Foundry
+ * shows new messages as short-lived notifications and never re-announces an
+ * updated one. Bring the updated stack back into that feed so viewers who are
+ * not looking at the chat log still see the newest Strike.
+ */
+export function refreshStackNotification({ chat, documentRef, message, existing = null }) {
+  if (typeof chat?._shouldShowNotifications !== "function" || !chat._shouldShowNotifications()) {
+    return "skipped";
+  }
+  const container = documentRef?.querySelector?.("#chat-notifications .chat-log");
+  if (!container) return "unavailable";
+  const current = Array.from(container.querySelectorAll?.(".message[data-message-id]") ?? []).filter(
+    (node) => node.dataset?.messageId === message.id,
+  );
+  const alive = current.find((node) => !node.classList?.contains("deleting")) ?? null;
+  // A notification already fading out would shadow the new one's reveal lookup.
+  for (const node of current) if (node !== alive) node.remove?.();
+  if (alive) {
+    container.append(alive);
+    alive._lifeSpan = 0;
+    return "moved";
+  }
+  if (typeof chat.notify !== "function") return "unavailable";
+  chat.notify(message, { existing, newMessage: true });
+  return "posted";
+}
+
 export function createStackPresentationController({
   settings = getSetting,
   combat = () => globalThis.game?.combat,
@@ -72,6 +130,7 @@ export function createStackPresentationController({
   scheduleFrame = (callback) => globalThis.requestAnimationFrame(callback),
   debug = (message, data) => logger.debug(message, data),
   localize = (key) => globalThis.game?.i18n?.localize?.(key) ?? key,
+  now = serverNow,
 } = {}) {
   const expandedOverrides = new Map();
   const pendingFollows = new Map();
@@ -104,14 +163,22 @@ export function createStackPresentationController({
     });
   }
 
-  function followWhenRendered(messageId, revision, attempt = 0) {
+  function failOpen(stage, messageId, error) {
+    debug(`Active stack ${stage} failed open`, {
+      messageId, reason: error instanceof Error ? error.message : String(error),
+    });
+  }
+
+  function followWhenRendered(message, revision, { scroll = true } = {}, attempt = 0) {
+    const messageId = message.id;
     if (pendingFollows.get(messageId) !== revision) return;
     const chatLog = chat();
+    const doc = documentRef();
     const count = repositionRenderedStack({
-      documentRef: documentRef(), chat: chatLog, messageId, revision,
+      documentRef: doc, chat: chatLog, messageId, revision,
     });
     if (!count && attempt < MAX_RENDER_ATTEMPTS) {
-      scheduleFrame(() => followWhenRendered(messageId, revision, attempt + 1));
+      scheduleFrame(() => followWhenRendered(message, revision, { scroll }, attempt + 1));
       return;
     }
     pendingFollows.delete(messageId);
@@ -119,19 +186,29 @@ export function createStackPresentationController({
       debug("Active stack follow skipped because its rendered node was unavailable", { messageId });
       return;
     }
-    try {
-      Promise.resolve(chatLog?.scrollBottom?.({
-        popout: true,
-        waitImages: true,
-        scrollOptions: { behavior: "smooth", block: "end" },
-      })).catch((error) => debug("Active stack scroll failed open", {
-        messageId, reason: error instanceof Error ? error.message : String(error),
-      }));
-    } catch (error) {
-      debug("Active stack scroll failed open", {
-        messageId, reason: error instanceof Error ? error.message : String(error),
-      });
+    if (scroll) {
+      try {
+        Promise.resolve(chatLog?.scrollBottom?.({
+          popout: true,
+          waitImages: true,
+          scrollOptions: { behavior: "smooth", block: "end" },
+        })).catch((error) => failOpen("scroll", messageId, error));
+      } catch (error) {
+        failOpen("scroll", messageId, error);
+      }
     }
+    try {
+      const existing = Array.from(chatLog?.element?.querySelectorAll?.("[data-nelflow-stack-id]") ?? [])
+        .find((node) => node.dataset?.nelflowStackId === messageId) ?? null;
+      refreshStackNotification({ chat: chatLog, documentRef: doc, message, existing });
+    } catch (error) {
+      failOpen("notification", messageId, error);
+    }
+  }
+
+  function isFollowable(stack) {
+    if (!stack?.rows?.length) return false;
+    return isActiveCombatStack(stack, combat()) || isLiveStack(stack, { now: now() });
   }
 
   function handleChatMessageUpdate(message, changed) {
@@ -141,10 +218,13 @@ export function createStackPresentationController({
       if (!settings(SETTINGS.KEEP_ACTIVE_STACK_AT_BOTTOM)) return false;
       if (message?.visible === false || message?.isContentVisible === false) return false;
       const stack = message?.getFlag?.(MODULE_ID, "stack");
-      if (!stack?.rows?.length || !isActiveCombatStack(stack, combat())) return false;
+      if (!isFollowable(stack)) return false;
       const revision = stackRenderRevision(stack);
+      // Mirror Foundry's own rule for new messages: keep a viewer who has
+      // scrolled up to read history where they are, unless they authored it.
+      const scroll = chat()?.isAtBottom !== false || message?.isAuthor === true;
       pendingFollows.set(message.id, revision);
-      scheduleFrame(() => followWhenRendered(message.id, revision));
+      scheduleFrame(() => followWhenRendered(message, revision, { scroll }));
       return true;
     } catch (error) {
       debug("Active stack follow failed open", {

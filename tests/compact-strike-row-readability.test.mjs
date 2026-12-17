@@ -230,7 +230,8 @@ describe("Nelflow 0.14.18 compact Strike row readability", () => {
 
   it("38. player target presentation does not receive UUID metadata", () => {
     assert.match(chat, /if \(game\.user\.isGM\) \{[\s\S]*target\.dataset\.uuid/);
-    assert.match(chat, /target: game\.user\.isGM \? row\.targetName : localize\("Nelflow\.Native\.Target"\)/);
+    assert.match(chat, /target: rowTargetLabel\(\{ tokenUuid: row\.targetTokenUuid \}, row\.targetName\)/);
+    assert.doesNotMatch(chat, /target\.title = row\.targetTokenUuid/);
   });
 
   it("39. player-native Strike presentation remains a separate renderer", () => {

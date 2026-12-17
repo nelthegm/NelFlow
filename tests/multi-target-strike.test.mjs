@@ -220,7 +220,11 @@ test("88. Undo All validates each child independently", () => assert.match(undoS
 test("89. ordinary UI never renders transaction identifiers", () => assert.doesNotMatch(ui, /textContent\s*=.*transaction\.id|textContent\s*=.*transactionId/));
 test("90. exact linked message IDs back Results", () => assert.match(source("scripts/native-records-controller.js"), /linkedMessageIds|damageMessageIds/));
 test("91. viewer visibility gates player Results", () => assert.match(source("scripts/multi-target-strike-ui.js"), /message\?\.visible && message\.isContentVisible/));
-test("92. stack projection redacts target names for non-GMs", () => assert.match(source("scripts/chat-ui.js"), /!game\.user\.isGM[\s\S]*Nelflow\.Native\.Target/));
+test("92. stack projection shows non-GMs only PF2e-visible target names", () => {
+  const chat = source("scripts/chat-ui.js");
+  assert.match(chat, /if \(game\.user\?\.isGM && storedName\) return storedName/);
+  assert.match(chat, /token && viewerCanSeeTokenName\(token\) \? token\.name : localize\("Nelflow\.Native\.Target"\)/);
+});
 test("93. out-of-turn presentation uses a concise round-free label", () => assert.match(source("lang/en.json"), /Stack\.OutOfTurn.*Out of Turn/));
 test("94. linked native cards are mutated only while rendering", () => assert.doesNotMatch(source("scripts/native-card-compactor.js"), /message\.update\(|message\.delete\(/));
 test("95. no direct HP subtraction was introduced", () => assert.doesNotMatch(mechanics, /system\.attributes\.hp|\.hp\s*[-+]=/));

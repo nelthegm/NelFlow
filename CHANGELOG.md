@@ -1,5 +1,30 @@
 # Changelog
 
+## Unreleased
+
+- Fix compact NPC Strike stacks staying at their first position in chat when
+  combat runs with no native active combatant (NelTempo / phase initiative sets
+  `turn: null`). A stack now follows to the bottom whenever its newest row is
+  less than 10 minutes old; the existing active-turn check still applies too
+- Scroll only viewers who are already at the bottom (or authored the stack),
+  matching Foundry's rule for new messages; viewers reading history stay put
+- With the chat sidebar collapsed, re-announce an updated stack in Foundry's
+  chat notifications (move and restart an open one, or post a fresh one), so
+  an NPC's second and later Strikes are no longer invisible to those players
+- Show players the real target name in stack rows ("→ Baelor") whenever PF2e
+  Token Name Visibility lets them see it; hidden enemy names stay "Target".
+  Fix `playersCanSeeName` being read from a canvas placeable instead of its
+  document. Remove the raw token UUID tooltip on GM target names
+- Color-code compact row outcomes (Critical Hit / Hit / Miss / Critical Miss)
+- Add **Roll Result Headline** (client, default on): one bold line on PF2e
+  check cards with the natural d20, modifier, total, and outcome, e.g.
+  `16 + 19 = 35 · CRITICAL HIT`. Reads the outcome from PF2e's own rendered
+  card and omits the die and modifier when PF2e masks the formula, so it never
+  shows more than the native card
+- Add **Highlight My Rolls** (client, default on, players only): a gold edge on
+  roll cards the viewer made or whose actor they own
+- No mechanics, flags, protocols, or stored message content changed
+
 ## 0.14.22
 
 - Defer Strike auto-apply when Raise a Shield is active so PF2e's native

@@ -38,6 +38,8 @@ import {
   StackPresentationController,
   stackRenderRevision,
 } from "./stack-presentation-controller.js";
+import { markOwnRoll, renderRollResultHeadline } from "./roll-result-headline.js";
+import { viewerCanSeeTokenName } from "./token-name-visibility.js";
 
 const reportedRenderFailures = new Set();
 
@@ -181,12 +183,14 @@ function canInspectTarget(target) {
 function inspectionTargetLabel(target) {
   const token = targetDocument(target);
   if (!token) return localize("Nelflow.MultiTarget.TargetUnavailable");
-  const canSeeName =
-    game.user?.isGM ||
-    token.actor?.isOwner ||
-    !game.pf2e?.settings?.tokens?.nameVisibility ||
-    token.playersCanSeeName;
-  return canSeeName ? token.name : localize("Nelflow.Roll.HiddenTarget");
+  return viewerCanSeeTokenName(token) ? token.name : localize("Nelflow.Roll.HiddenTarget");
+}
+
+/** Target name for a compact row, or a neutral "Target" when the viewer may not see it. */
+function rowTargetLabel(target, storedName = null) {
+  if (game.user?.isGM && storedName) return storedName;
+  const token = targetDocument(target);
+  return token && viewerCanSeeTokenName(token) ? token.name : localize("Nelflow.Native.Target");
 }
 
 function inspectionModel(record) {
@@ -359,10 +363,9 @@ function renderRow(row, stack, records) {
   target.className = "nelflow-stack__target";
   if (game.user.isGM) {
     target.dataset.uuid = row.targetTokenUuid ?? row.targetActorUuid ?? "";
-    target.title = row.targetTokenUuid ?? row.targetActorUuid ?? "";
   }
   target.textContent = format("Nelflow.Stack.Target", {
-    target: game.user.isGM ? row.targetName : localize("Nelflow.Native.Target"),
+    target: rowTargetLabel({ tokenUuid: row.targetTokenUuid }, row.targetName),
   });
   attackLine.append(target);
 
@@ -376,6 +379,8 @@ function renderRow(row, stack, records) {
   const attackResult = document.createElement("div");
   attackResult.className = "nelflow-stack__attack-result";
   const outcome = document.createElement("span");
+  outcome.className = "nelflow-outcome";
+  if (presentation.outcome) outcome.dataset.outcome = presentation.outcome;
   outcome.textContent = strikeOutcomeLabel(presentation.outcome);
   attackResult.append(outcome);
   if (Number.isFinite(presentation.attackTotal)) {
@@ -486,9 +491,13 @@ function renderRow(row, stack, records) {
 }
 
 function batchTargetLabel(target) {
-  if (!game.user.isGM || typeof fromUuidSync !== "function") return localize("Nelflow.Native.Target");
-  const document = fromUuidSync(target.tokenUuid, { strict: false });
-  return document?.name ?? document?.object?.name ?? localize("Nelflow.MultiTarget.TargetUnavailable");
+  if (typeof fromUuidSync !== "function") return localize("Nelflow.Native.Target");
+  if (!targetDocument(target)) {
+    return game.user.isGM
+      ? localize("Nelflow.MultiTarget.TargetUnavailable")
+      : localize("Nelflow.Native.Target");
+  }
+  return rowTargetLabel(target);
 }
 
 function renderBatchRow(row, stack, records) {
@@ -766,11 +775,30 @@ function renderLegacyStatus(message, html) {
   (html.querySelector(".message-content") ?? html).append(row);
 }
 
+/**
+ * Viewer-local readability aids for native PF2e roll cards. Independent of
+ * every transaction path: a failure here removes only its own additions.
+ */
+function renderReadabilityAids(message, html) {
+  try {
+    renderRollResultHeadline(message, html);
+    markOwnRoll(message, html);
+  } catch (error) {
+    html.querySelectorAll(".nelflow-roll-headline").forEach((node) => node.remove());
+    html.classList.remove("nelflow-has-roll-headline", "nelflow-own-roll");
+    logger.debug("Roll readability aids failed open", {
+      messageId: message?.id,
+      reason: error instanceof Error ? error.message : String(error),
+    });
+  }
+}
+
 export function renderNelflowChat(message, html) {
   if (!(html instanceof HTMLElement)) return;
   // 0.6.5 never inserts transaction internals into chat. Remove any stale
   // projection synchronously before rendering live or historical content.
   removeLegacyTransactionDiagnostics(html);
+  renderReadabilityAids(message, html);
   let stack = null;
   try {
     renderAutoDamageRoll(message, html);

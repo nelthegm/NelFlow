@@ -1034,3 +1034,133 @@
     animation: none;
   }
 }
+
+/* ---- Outcome colors in compact Strike rows (PF2e degree semantics) ---- */
+
+.nelflow-outcome[data-outcome] {
+  font-weight: 700;
+}
+
+.nelflow-outcome[data-outcome="criticalSuccess"] {
+  color: #2e7d32;
+}
+
+.nelflow-outcome[data-outcome="success"] {
+  color: #1f5fa8;
+}
+
+.nelflow-outcome[data-outcome="failure"] {
+  color: #b5501f;
+}
+
+.nelflow-outcome[data-outcome="criticalFailure"] {
+  color: #b3261e;
+}
+
+/* ---- Roll Result Headline (NelQuest palette strip inside PF2e cards) ---- */
+
+.nelflow-roll-headline {
+  align-items: center;
+  background: rgb(14 12 10 / 93%);
+  border: 1px solid rgb(176 142 84 / 70%);
+  border-left-width: 4px;
+  border-radius: 4px;
+  color: #e6dfd2;
+  display: flex;
+  flex-wrap: wrap;
+  font-family: var(--font-body, "Signika"), sans-serif;
+  gap: 0.25rem 0.4rem;
+  line-height: 1.1;
+  margin: 0.3rem 0 0.35rem;
+  padding: 0.28rem 0.5rem;
+}
+
+.nelflow-roll-headline__die {
+  align-items: center;
+  border: 1px solid rgb(150 122 78 / 45%);
+  border-radius: 4px;
+  color: #e0c98a;
+  display: inline-flex;
+  font-size: 1rem;
+  font-weight: 700;
+  gap: 0.25rem;
+  padding: 0.05rem 0.3rem;
+}
+
+.nelflow-roll-headline__die > i {
+  font-size: 0.85em;
+  opacity: 0.85;
+}
+
+.nelflow-roll-headline__math {
+  color: #9c917f;
+  font-size: 0.9rem;
+  white-space: nowrap;
+}
+
+.nelflow-roll-headline__total {
+  color: #f4ecdc;
+  font-size: 1.45rem;
+  font-weight: 700;
+}
+
+.nelflow-roll-headline__outcome {
+  color: #e0c98a;
+  font-size: 0.85rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  margin-left: auto;
+  text-transform: uppercase;
+}
+
+.nelflow-roll-headline[data-outcome="criticalSuccess"] {
+  border-left-color: #9bd77c;
+}
+
+.nelflow-roll-headline[data-outcome="criticalSuccess"] .nelflow-roll-headline__outcome {
+  color: #9bd77c;
+  text-shadow: 0 0 6px rgb(155 215 124 / 45%);
+}
+
+.nelflow-roll-headline[data-outcome="success"] {
+  border-left-color: #7fb2e6;
+}
+
+.nelflow-roll-headline[data-outcome="success"] .nelflow-roll-headline__outcome {
+  color: #7fb2e6;
+}
+
+.nelflow-roll-headline[data-outcome="failure"] {
+  border-left-color: #e59a5c;
+}
+
+.nelflow-roll-headline[data-outcome="failure"] .nelflow-roll-headline__outcome {
+  color: #e59a5c;
+}
+
+.nelflow-roll-headline[data-outcome="criticalFailure"] {
+  border-left-color: #e0675a;
+}
+
+.nelflow-roll-headline[data-outcome="criticalFailure"] .nelflow-roll-headline__outcome {
+  color: #e0675a;
+  text-shadow: 0 0 6px rgb(224 103 90 / 40%);
+}
+
+.nelflow-roll-headline[data-edge="nat20"] .nelflow-roll-headline__die {
+  background: rgb(201 169 98 / 22%);
+  border-color: #e0c98a;
+  color: #f4ecdc;
+}
+
+.nelflow-roll-headline[data-edge="nat1"] .nelflow-roll-headline__die {
+  background: rgb(201 120 106 / 22%);
+  border-color: #c9786a;
+  color: #f4ecdc;
+}
+
+/* ---- Highlight My Rolls ---- */
+
+.chat-message.nelflow-own-roll {
+  box-shadow: inset 4px 0 0 #c9a962, 0 0 0 1px rgb(201 169 98 / 55%);
+}
