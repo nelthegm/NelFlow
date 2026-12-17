@@ -356,8 +356,8 @@ describe("0.14.22 damage resource accounting — wiring / undo / version", () =>
     });
   });
 
-  it("version metadata is 0.14.22", () => {
-    assert.equal(JSON.parse(source("module.json")).version, "0.14.22");
-    assert.equal(JSON.parse(source("package.json")).version, "0.14.22");
+  it("version metadata is 0.14.23", () => {
+    assert.equal(JSON.parse(source("module.json")).version, "0.14.23");
+    assert.equal(JSON.parse(source("package.json")).version, "0.14.23");
   });
 });

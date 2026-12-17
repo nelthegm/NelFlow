@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.14.23
 
 - Fix compact NPC Strike stacks staying at their first position in chat when
   combat runs with no native active combatant (NelTempo / phase initiative sets

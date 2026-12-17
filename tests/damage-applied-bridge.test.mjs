@@ -16,9 +16,9 @@ const {
   emitDamageApplied,
 } = await import("../scripts/damage-applied-bridge.js");
 
-test("version is 0.14.22", () => {
-  assert.match(source("module.json"), /"version": "0.14.22"/);
-  assert.match(source("package.json"), /"version": "0.14.22"/);
+test("version is 0.14.23", () => {
+  assert.match(source("module.json"), /"version": "0.14.23"/);
+  assert.match(source("package.json"), /"version": "0.14.23"/);
 });
 
 test("protocol and hook naming", () => {
