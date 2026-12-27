@@ -188,7 +188,7 @@ export function validatePlayerStrikeDamage(snapshot, evidence, { authorUserId = 
     evidence.authorUserId === authorUserId &&
     evidence.actionIndex === snapshot.actionIndex &&
     (evidence.altUsage ?? null) === (snapshot.altUsage ?? null) &&
-    evidence.mapIncreases === snapshot.mapIncreases;
+    (evidence.mapIncreases === snapshot.mapIncreases || evidence.mapIncreasesStated === false);
   if (!exact) return { ok: false, reason: PLAYER_STRIKE_FAILURES.TARGET_CHANGED };
   const variant = damageVariantFromOutcome(evidence.outcome);
   // PF2e records which native button produced the damage message. The user's
@@ -330,11 +330,16 @@ export function validateCharacterStrikeCorrelation(
 }
 
 export function correlatePlayerStrikeDamage(transactions, evidence) {
-  const eligible = [...(transactions ?? [])].filter((transaction) =>
+  let eligible = [...(transactions ?? [])].filter((transaction) =>
     transaction?.transactionType === PLAYER_STRIKE_TRANSACTION_TYPE &&
     transaction.state === TRANSACTION_STATES.WAITING_FOR_DAMAGE &&
     validatePlayerStrikeDamage(transaction.snapshot, evidence).ok,
   );
+  // Damage that does not state its attack belongs to the only attack still
+  // waiting for it. With several waiting it counts as the turn's first attack.
+  if (eligible.length > 1 && evidence.mapIncreasesStated === false) {
+    eligible = eligible.filter((transaction) => transaction.snapshot.mapIncreases === 0);
+  }
   if (eligible.length === 1) return { ok: true, transaction: eligible[0], candidates: eligible };
   return {
     ok: false,

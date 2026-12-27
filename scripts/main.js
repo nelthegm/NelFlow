@@ -15,6 +15,7 @@ import { initializeRuntimeSession } from "./runtime-session.js";
 import { TransactionDiagnosticsService } from "./transaction-diagnostics-service.js";
 import { TransactionStore } from "./transaction-store.js";
 import { PlayerStrikeService } from "./player-strike-service.js";
+import { installPlayerStrikePublicApi } from "./player-strike-intent.js";
 import { MultiTargetStrikeCapture } from "./multi-target-strike-capture.js";
 import { MultiTargetStrikeService } from "./multi-target-strike-service.js";
 import { RollPopoverController } from "./roll-popover-controller.js";
@@ -124,6 +125,7 @@ async function initializeReady() {
       installStrikeRidersPublicApi();
       installActionResultPresentationApi();
       installDamageAppliedPublicApi();
+      installPlayerStrikePublicApi();
       installHealingPresentationFeedApi();
       registerHealingPresentationHooks();
       installSpellAttackPresentationFeedApi();
@@ -219,7 +221,7 @@ async function initializeReady() {
     const toolbelt = ToolbeltTargetHelperAdapter.status();
     return {
       moduleId: MODULE_ID,
-      version: game.modules?.get?.(MODULE_ID)?.version ?? "0.14.23",
+      version: game.modules?.get?.(MODULE_ID)?.version ?? "0.14.24",
       toolbelt: {
         installed: toolbelt.installed,
         active: toolbelt.active,
@@ -263,5 +265,5 @@ async function initializeReady() {
   };
   root.dev.stopWatchingSpellAttackFlow = () => SpellAttackService.stopWatchingFlow();
 
-  logger.debug("Nelflow 0.14.23 ready");
+  logger.debug("Nelflow 0.14.24 ready");
 }

@@ -166,6 +166,22 @@ export function recordCharacterStrikeIntent(message, button, {
   return publicIntent(intents.get(transaction.id));
 }
 
+/**
+ * For modules with a Damage button of their own. Called right before the roll, it
+ * says which attack message the damage belongs to, as a click on PF2e's chat
+ * button does. Returns whether NelFlow took the hint; the roll is valid either way.
+ */
+export function installPlayerStrikePublicApi() {
+  const root = (globalThis.game.nelflow ??= {});
+  root.integrations = root.integrations ?? {};
+  root.integrations.playerStrike = Object.freeze({
+    protocol: 1,
+    damageRequested: (message, { critical = false } = {}) => Boolean(message && recordCharacterStrikeIntent(message, {
+      dataset: { action: "strike-damage", outcome: critical ? "critical-success" : "success" },
+    })),
+  });
+}
+
 export function bindCharacterStrikeIntentCapture(message, html) {
   if (!html || boundRoots.has(html)) return false;
   const resolved = TransactionStore.resolveCanonical(message);

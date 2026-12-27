@@ -183,6 +183,8 @@ export function normalizePlayerStrikeDamage(message) {
       actionIndex: Number.isInteger(strike.index) ? strike.index : null,
       altUsage: strike.altUsage ?? null,
       mapIncreases: Number.isInteger(context.mapIncreases) ? context.mapIncreases : 0,
+      // PF2e's character sheet rolls damage without saying which attack it belongs to.
+      mapIncreasesStated: Number.isInteger(context.mapIncreases),
       outcome: context.outcome ?? null,
       isHealing: Number(roll.total) < 0 || roll.kinds?.has?.("healing") === true,
       hasPersistentDamage: roll.options?.evaluatePersistent === true ||

@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.14.24
+
+- Fix a player's second or third Strike in a turn staying at "waiting for
+  damage" when its damage is rolled from PF2e's character sheet. That roll does
+  not state its multiple attack penalty, so it was read as the first attack's
+  damage and matched nothing. It now matches the only Strike still waiting for
+  it. With several waiting, nothing changes
+- Add `game.nelflow.integrations.playerStrike.damageRequested(attackMessage,
+  { critical })` for modules with their own Damage button, such as NelAction's
+  bar. It links the next damage roll to that exact attack, like a click on the
+  chat card
+
 ## 0.14.23
 
 - Fix compact NPC Strike stacks staying at their first position in chat when

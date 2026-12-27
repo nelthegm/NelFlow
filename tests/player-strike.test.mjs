@@ -87,8 +87,8 @@ const transaction = (changes = {}) => ({
   ...changes,
 });
 
-add("module version is 0.14.23", () => assert.equal(JSON.parse(rootFile("module.json")).version, "0.14.23"));
-add("package version is 0.14.23", () => assert.equal(JSON.parse(rootFile("package.json")).version, "0.14.23"));
+add("module version is 0.14.24", () => assert.equal(JSON.parse(rootFile("module.json")).version, "0.14.24"));
+add("package version is 0.14.24", () => assert.equal(JSON.parse(rootFile("package.json")).version, "0.14.24"));
 add("module id remains nelflow", () => assert.equal(JSON.parse(rootFile("module.json")).id, "nelflow"));
 add("player Strike setting registers", () => assert.match(rootFile("scripts/settings.js"), /SETTINGS\.PLAYER_STRIKE_AUTO_APPLY/));
 add("new-world default is hostile", () => assert.match(rootFile("scripts/settings.js"), /default: PLAYER_STRIKE_AUTO_APPLY_MODES\.HOSTILE/));
@@ -389,6 +389,22 @@ add("0.6.1 two rapid same-character attacks correlate by MAP", () => {
   const second = transaction({ id: "second", snapshot: snapshot({ mapIncreases: 1 }) });
   assert.equal(correlatePlayerStrikeDamage([first, second], damage({ mapIncreases: 0 })).transaction.id, "first");
   assert.equal(correlatePlayerStrikeDamage([first, second], damage({ mapIncreases: 1 })).transaction.id, "second");
+});
+add("damage without a stated MAP matches the only waiting attack", () => {
+  const second = transaction({ id: "second", snapshot: snapshot({ mapIncreases: 1 }) });
+  const unstated = damage({ mapIncreases: 0, mapIncreasesStated: false });
+  assert.equal(correlatePlayerStrikeDamage([second], unstated).transaction.id, "second");
+  assert.equal(correlatePlayerStrikeDamage([second], damage({ mapIncreases: 0 })).ok, false);
+});
+add("damage without a stated MAP keeps meaning the first attack when several wait", () => {
+  const first = transaction({ id: "first", snapshot: snapshot({ mapIncreases: 0 }) });
+  const second = transaction({ id: "second", snapshot: snapshot({ mapIncreases: 1 }) });
+  const third = transaction({ id: "third", snapshot: snapshot({ mapIncreases: 2 }) });
+  const unstated = damage({ mapIncreases: 0, mapIncreasesStated: false });
+  assert.equal(correlatePlayerStrikeDamage([first, second, third], unstated).transaction.id, "first");
+  const result = correlatePlayerStrikeDamage([second, third], unstated);
+  assert.equal(result.ok, false);
+  assert.equal(result.reason, PLAYER_STRIKE_FAILURES.DAMAGE_MISSING);
 });
 add("0.6.1 two characters cannot cross-correlate", () => {
   const first = transaction({ id: "first" });

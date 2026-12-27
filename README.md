@@ -133,14 +133,14 @@ https://raw.githubusercontent.com/nelthegm/NelFlow/main/module.json
 That manifest points at the published GitHub release asset:
 
 ```text
-https://github.com/nelthegm/NelFlow/releases/download/v0.14.23/nelflow.zip
+https://github.com/nelthegm/NelFlow/releases/download/v0.14.24/nelflow.zip
 ```
 
 After install or update, restart Foundry if prompted, enable **Nelflow**, and
 confirm:
 
 ```js
-game.modules.get("nelflow")?.version // "0.14.23"
+game.modules.get("nelflow")?.version // "0.14.24"
 ```
 
 Do not merge a new build into an older `0.7.0` module folder. Prefer Foundry’s

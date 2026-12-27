@@ -10,6 +10,7 @@ import { guardedHealthRestore } from "../scripts/guarded-health-restore.js";
 import {
   bindCharacterStrikeIntentMetadata,
   buildCharacterStrikeIntent,
+  installPlayerStrikePublicApi,
 } from "../scripts/player-strike-intent.js";
 import {
   correlatePlayerStrikeDamageWithIntent,
@@ -103,6 +104,21 @@ const boundIntent = (tx = transaction(), changes = {}) => bindCharacterStrikeInt
   { boundAt: changes.boundAt ?? 1_100 },
 );
 
+test("a module's own Damage button uses the chat button's path and refuses unknown messages", () => {
+  const previous = globalThis.game;
+  globalThis.game = { messages: new Map(), user: { id: "player" } };
+  try {
+    installPlayerStrikePublicApi();
+    const api = game.nelflow.integrations.playerStrike;
+    assert.equal(api.protocol, 1);
+    assert.equal(api.damageRequested(null), false);
+    assert.equal(api.damageRequested({ id: "attack-a", flags: {} }, { critical: true }), false);
+  } finally {
+    globalThis.game = previous;
+  }
+  assert.match(source("scripts/player-strike-intent.js"), /damageRequested: .*recordCharacterStrikeIntent\(message/s);
+  assert.match(source("scripts/main.js"), /installPlayerStrikePublicApi\(\);/);
+});
 test("1. pending intent binds to one native damage message", () => assert.equal(boundIntent().boundDamageMessageId, "damage-a"));
 test("2. binding does not finalize the local intent", () => {
   const pending = pendingIntent();
