@@ -53,6 +53,28 @@ function sourceDegreeAdjustments(strike) {
   return (strike.context?.domains ?? []).flatMap((domain) => synthetics[domain] ?? []);
 }
 
+/**
+ * Every further target, as the first has it: PF2e's own adjustments and whatever a rule module adds for
+ * this one (hook `nelflow.targetDegree`: push { adjustments, predicate } onto `adjustments`).
+ */
+export function targetDegreeAdjustments(strike, targetToken, options, ac) {
+  const total = sharedAttackTotal(strike);
+  if (Number.isFinite(total)) options.add(`check:total:delta:${total - ac}`);
+  const adjustments = sourceDegreeAdjustments(strike);
+  try {
+    globalThis.Hooks?.callAll("nelflow.targetDegree", {
+      actor: strike.actor,
+      item: strike.item,
+      originUuid: strike.sourceTokenUuid ?? null,
+      target: targetToken,
+      adjustments,
+    });
+  } catch (error) {
+    logger.debug("A rule for this target failed", { stage: "batch-target-degree", reason: error instanceof Error ? error.message : String(error) });
+  }
+  return mergeDegreeAdjustments(adjustments, options);
+}
+
 function targetArmorClass(strike, targetActor, options) {
   const statistic = targetActor?.armorClass;
   if (!statistic) return null;
@@ -156,7 +178,7 @@ export async function resolveMultiTargetChildren(capture, strike) {
     }
     const adjustments = primary && strike.context?.dosAdjustments && !Array.isArray(strike.context.dosAdjustments)
       ? strike.context.dosAdjustments
-      : mergeDegreeAdjustments(sourceDegreeAdjustments(strike), options);
+      : targetDegreeAdjustments(strike, document, options, ac);
     const resolved = primary
       ? { outcome: strike.outcome, unadjustedOutcome: strike.context?.unadjustedOutcome ?? strike.outcome }
       : degreeOfSuccess({ total: sharedAttackTotal(strike), dc: ac, dieValue: sharedDieValue(strike), adjustments });

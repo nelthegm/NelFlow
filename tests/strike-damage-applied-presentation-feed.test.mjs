@@ -351,12 +351,12 @@ describe("0.14.13 Strike damageApplied presentation feed", () => {
     );
   });
 
-  it("version metadata is 0.14.24", () => {
-    assert.equal(JSON.parse(source("module.json")).version, "0.14.24");
-    assert.equal(JSON.parse(source("package.json")).version, "0.14.24");
+  it("version metadata is 0.14.25", () => {
+    assert.equal(JSON.parse(source("module.json")).version, "0.14.25");
+    assert.equal(JSON.parse(source("package.json")).version, "0.14.25");
     assert.match(
       source("module.json"),
-      /releases\/download\/v0\.14\.24\/nelflow\.zip/,
+      /releases\/download\/v0\.14\.25\/nelflow\.zip/,
     );
   });
 

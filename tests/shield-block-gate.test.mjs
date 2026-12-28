@@ -178,8 +178,8 @@ describe("0.14.22 Shield Block defer-to-native gate", () => {
     assert.equal(TRANSACTION_STATES.AWAITING_MITIGATION, "awaiting-mitigation");
   });
 
-  it("17. version metadata is 0.14.24", () => {
-    assert.equal(JSON.parse(source("module.json")).version, "0.14.24");
-    assert.equal(JSON.parse(source("package.json")).version, "0.14.24");
+  it("17. version metadata is 0.14.25", () => {
+    assert.equal(JSON.parse(source("module.json")).version, "0.14.25");
+    assert.equal(JSON.parse(source("package.json")).version, "0.14.25");
   });
 });

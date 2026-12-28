@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.14.25
+
+- In a Strike at several targets, rules that change a degree of success by its
+  margin now count for every target, not only the first
+- Rule modules can change the result for each target: the hook
+  `nelflow.targetDegree` passes `{ actor, item, originUuid, target, adjustments }`,
+  and they push PF2e degree adjustments onto `adjustments`. NelRules uses it for
+  Height Advantage
+
 ## 0.14.24
 
 - Fix a player's second or third Strike in a turn staying at "waiting for

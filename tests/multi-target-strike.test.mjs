@@ -232,10 +232,10 @@ test("96. no native message deletion was introduced", () => assert.doesNotMatch(
 test("97. no PF2e card HTML is parsed for mechanics", () => assert.doesNotMatch(mechanics, /querySelector|innerHTML|textContent/));
 test("98. shared-roll setting defaults to player and NPC Strikes", () => assert.match(source("scripts/settings.js"), /default: MULTI_TARGET_STRIKE_MODES\.PLAYER_AND_NPC_STRIKES/));
 test("99. diagnostic presentation setting remains hidden", () => assert.match(source("scripts/settings.js"), /SHOW_TRANSACTION_DIAGNOSTICS[\s\S]*config: false/));
-test("100. release metadata targets the 0.14.24 release", () => {
+test("100. release metadata targets the 0.14.25 release", () => {
   const manifest = JSON.parse(source("module.json"));
-  assert.equal(manifest.version, "0.14.24");
-  assert.equal(manifest.download, "https://github.com/nelthegm/NelFlow/releases/download/v0.14.24/nelflow.zip");
+  assert.equal(manifest.version, "0.14.25");
+  assert.equal(manifest.download, "https://github.com/nelthegm/NelFlow/releases/download/v0.14.25/nelflow.zip");
 });
 test("101. authority revalidates the complete captured target set", () => assert.match(service, /authorTargetSetMatches\(author, capture\)/));
 test("102. character Undo requires a GM-owned exact application proof", () => {
@@ -245,4 +245,18 @@ test("102. character Undo requires a GM-owned exact application proof", () => {
 test("103. forged duplicate child targets fail capture validation", () => {
   const repeated = deduplicateTargetSnapshots([target("a")])[0];
   assert.equal(validCapture({ schemaVersion: 1, capturedAt: 100, targets: [repeated, { ...repeated, order: 1 }] }, { now: 101 }), false);
+});
+test("104. each further target gets the margin and a rule module's own adjustments", async () => {
+  const { targetDegreeAdjustments } = await import("../scripts/multi-target-strike-resolution.js");
+  const strike = { roll: { total: 28 }, actor: { synthetics: {} }, item: {}, sourceTokenUuid: "Scene.a.Token.b", context: { domains: [] } };
+  const up = { label: "Height", amount: 1 };
+  const seen = [];
+  globalThis.Hooks = { callAll: (name, data) => { seen.push([name, data.originUuid, data.target.id]); data.adjustments.push({ adjustments: { success: up }, predicate: { test: (options) => options.has("check:total:delta:8") } }); } };
+  try {
+    assert.deepEqual(targetDegreeAdjustments(strike, { id: "low" }, new Set(), 20), { success: up });
+    assert.deepEqual(targetDegreeAdjustments(strike, { id: "level" }, new Set(), 21), {});
+    assert.deepEqual(seen, [["nelflow.targetDegree", "Scene.a.Token.b", "low"], ["nelflow.targetDegree", "Scene.a.Token.b", "level"]]);
+  } finally {
+    delete globalThis.Hooks;
+  }
 });
